@@ -311,11 +311,15 @@ int deal_manager(GameState *game)
     printf("Initial cards have been distributed.\n");
 
     int selector = game->trump_selector;
-    append_game_log("Trump selector: Player");
+    char selector_log[160];
+    snprintf(selector_log, sizeof(selector_log),
+             "Trump selector: Player %d", selector + 1);
+    append_game_log(selector_log);
     if (selector == 0) {
         printf("\nYour initial four cards:\n");
         display_human_hand(&game->players[0]);
-        human_select_trump(&game->trump_suit);
+        if (!human_select_trump(&game->trump_suit))
+            return -1;
         printf("You selected trump: %s\n",
                card_suit_name(game->trump_suit));
     } else {
