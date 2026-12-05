@@ -131,4 +131,4 @@ Trick winner: Computer Opponent 2 (Team 2)
 - Terminal interface: `include/ui.h`, `src/ui.c`
 - Automated tests: `tests/test_game.c`
 - Test evidence: `tests/TEST_CASES.md`
-- Viva and demonstration guides: `docs/`
+- Demonstration guide: `docs/DEMONSTRATION_GUIDE.md`
