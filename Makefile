@@ -31,7 +31,8 @@ test: $(TEST_TARGET)
 	./$(TEST_TARGET)
 
 $(TEST_TARGET): $(TEST_DIR)/test_game.c $(SRC_DIR)/card.c $(SRC_DIR)/player.c \
-                  $(SRC_DIR)/strategy.c $(SRC_DIR)/file_handler.c
+                  $(SRC_DIR)/strategy.c $(SRC_DIR)/file_handler.c \
+                  $(SRC_DIR)/game.c $(SRC_DIR)/ui.c
 	$(CC) $(CFLAGS) -I$(INCLUDE_DIR) $^ -o $@
 
 clean:
