@@ -1,4 +1,5 @@
 omi-game
+tests/test_game
 *.o
 *.exe
 partner_cards.txt
