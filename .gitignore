@@ -1,0 +1,8 @@
+omi-game
+*.o
+*.exe
+partner_cards.txt
+game_log.txt
+.DS_Store
+.vscode/
+submission.zip
