@@ -1,0 +1,42 @@
+# Omi viva guide
+
+Trace one deal from `start_match` in `main.c`. Follow the first four cards, the trump choice, the remaining four cards, eight tricks and the points awarded. Keep track of the difference between a card's one-based menu number and its zero-based array index.
+
+## Functions to trace
+
+| Function | Parameters and return | Responsibility, algorithm and C concepts |
+|---|---|---|
+| `main`, `start_match` | No parameters. `main` returns a process exit status, and `start_match` returns nothing. | The menu loop calls the selected action. A match repeatedly calls `deal_manager` while it returns zero. Branches handle completion and interrupted play. |
+| `initialize_deck` | Card array and capacity. No return value. | Nested loops combine each enumerated suit and rank. `card_init` uses a pointer to set the fields of each array element. |
+| `shuffle_deck` | Card array and number of cards. No return value. | Work backwards. At position `i`, use `rand() % (i + 1)` to choose a position from zero to `i`, then swap two `Card` structures. Positions past `i` have already been handled. `main` seeds the generator once. |
+| `init_game`, `reset_deal` | Pointer to the game. No return value. | Initialisation clears the game and sets up players. A deal reset clears hands and trick counts and shuffles the deck while keeping match scores and draw state. Both functions modify the caller's structure. |
+| `distribute_initial_four`, `distribute_remaining_four` | Pointer to the game. No return value. | Deal one card per player per round with nested loops. The second phase starts at index 16. `distribute_card` appends to the hand and increments the count. |
+| `deal_manager` | Pointer to the game. Returns zero to continue, 1 or 2 for a match winner, or a negative status if interrupted. | Runs the two deal phases around trump selection, saves the partner hand at both stages, calls `manage_trick` eight times, updates scores and advances the selector. |
+| `read_number` | Input stream, inclusive bounds and pointer to the output number. Returns 1 for valid input, 0 for invalid input or -1 at end of input. | Reads a line, drains excess input, converts with `strtol`, and rejects overflow, trailing characters and out-of-range numbers. The output pointer is written after validation. |
+| `human_select_trump`, `select_human_card` | Trump output pointer, or a player and leading suit. Trump selection returns 1 on success or 0 on EOF. Card selection returns a hand index or -1 on EOF. | Repeat the prompts until the number and suit are valid. A number from 1 to 4 maps to a suit enum. A valid card number maps to its index by subtracting one. |
+| `is_card_legal`, `hand_has_suit` | A player plus a hand index and leading suit for legality, or a suit for the hand check. Return 1 for yes and 0 for no. | Check index bounds before accessing the hand. The first play has a sentinel leading suit. On later turns, a loop searches the hand for the required suit. |
+| `computer_select_trump` | Pointer to the player. Returns a suit. | Add rank weights to a four-element array indexed by suit. A second loop selects the highest total. Equal totals keep the earlier enum value. |
+| `partner_strategy`, `opponent_strategy` | Pointer to the player and pointer to game state. Return an index in the player's hand or -1 if no usable move exists. | The partner reads and checks a file-backed hand, chooses from those cards, then maps the selected card to its live index. Opponents use their live hands. Both call the same following strategy and use public trick information. |
+| `choose_following_card` | Pointer to a computer player and to the game. Returns a legal index or -1. | Read the current winner, then scan legal cards for the lowest rank and the lowest rank that wins when an opponent is ahead. The array and comparisons replace sorting or lookahead. |
+| `manage_trick` | Pointer to the game and zero-based leader. Returns the winner's player index or a negative status. | Play one card per player in order. The first card sets the leading suit. For each play, validate, update the partner file if applicable, record the card and shift the remaining hand. Then update the winning team's trick count. |
+| `winning_card_index`, `determine_trick_winner`, `card_beats` | The first two take the game. They return a position or player index respectively, or -1 before any play. The last takes two cards and trump, and returns 1 if the challenger wins. | Start with the leading card. Replace it if a higher card of the same suit or a trump beats it. One comparison serves both completed tricks and the computer's current-winner check. |
+| `save_partner_cards`, `read_partner_cards` | A card array and its size, or a card array and size output pointer. Return 1 on success and 0 on failure. | Write checked output to a temporary file and replace the old file after close. Read suit/rank values line by line, with bounds and duplicate checks before accepting the hand. Both use `FILE *` streams. |
+| `remove_partner_card_from_file`, `remove_card_at` | A played card, or a player pointer and index. The file function returns a success flag. The hand function returns nothing. | Find the played card in the file and shift entries to close the gap before rewriting. The in-memory version shifts elements in the player's structure and lowers its count. |
+| `append_game_log` | Pointer to a message string. Returns a success flag. | Open in append mode, write a line and check the close result. Earlier match records remain available through the menu. |
+| `update_match_scores`, `check_match_winner` | Pointer to the game, plus the trump team for the update. The update returns nothing. The check returns 0, 1 or 2. | A draw sets the special flag. The next decisive result reads and clears it. The winner check compares both team totals against `MATCH_TARGET`. |
+
+## Lecturer questions
+
+- **Why use structures and arrays?** A `Card` keeps suit and rank together. A `Player` groups a hand with its count. Fixed arrays suit the known sizes of the deck, hands and trick.
+- **What does an enumeration give you?** Named integer values for suits and ranks. Rank order allows direct comparisons. `SUIT_COUNT` also marks the period before any leading card.
+- **Why use pointers, and what does `const` change?** A pointer lets a function access the caller's structure. An output pointer lets a function return a status and write a second result. A pointer to `const` prevents modifying the object through that pointer.
+- **Why use functions and headers?** Functions group related work. Headers declare the types and functions that other modules need, and include guards prevent repeated declarations from the same header.
+- **Where do conditions and loops matter most?** Loops deal cards, rotate through players and scan arrays. Conditions choose legal cards, compare ranks and apply match scoring.
+- **What role do `srand` and `rand` play?** `srand` sets the generator's starting state. `rand` supplies values for the swaps. Tests use a fixed seed so results repeat on the same C library.
+- **Why does Fisher–Yates preserve every card?** Every step exchanges two existing entries. No card is allocated, deleted or replaced with a new value. `rand() % n` is simple and can introduce a small bias.
+- **How can you show the partner uses its file?** The tests change the order of valid file cards. This changes the suit the partner leads, proving the file influences the choice. A mismatched file is rejected before a card is played.
+- **When does the computer risk a good card?** It tries to beat an opponent with the lowest winning legal card. If a teammate is currently ahead, it spends the lowest legal card instead.
+- **Why can an Ace lose to a 7?** A trump 7 beats a non-trump Ace. If neither is trump, the leading suit determines which cards can win.
+- **What if two deals in a row are drawn?** Neither awards points. Special scoring stays active until a team wins a deal. That team gets two points and the flag clears.
+- **How do you reproduce a bug?** Use a fixed arrangement or seed, add an assertion for the expected result, and run the same test before and after the fix. Use sanitizers to catch invalid memory access and undefined behaviour.
+- **What does Git track here?** Source, headers, the build file, tests and docs. The ignore file keeps executables and runtime outputs out of new commits. Use `git log --oneline` to explain how the project changed.

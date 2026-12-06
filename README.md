@@ -1,134 +1,40 @@
-# SE1012 Omi Game Implementation
+# SE1012 Omi Game
 
-## Assignment Introduction
+A terminal version of Omi for the SLIIT Programming Methodology assignment. Player 1 is human and Player 3 is the computer partner. They form Team 1. Computer Players 2 and 4 form Team 2.
 
-This project implements the traditional four-player Omi card game for SLIIT module SE1012 Programming Methodology. It is a C11 command-line program designed for beginners to read, understand, compile and demonstrate.
+## Build and run
 
-## Game Description
+Use a C11 compiler such as Clang or GCC and `make` on macOS or Linux.
 
-There are four players: the human, two computer opponents and one computer partner. Players 1 and 3 form Team 1; players 2 and 4 form Team 2. The deck has 32 cards: ranks 7 through Ace in Clubs, Diamonds, Hearts and Spades.
-
-## Game Rules
-
-- Each deal starts by giving four cards to every player.
-- The trump selector chooses trump from the initial four cards.
-- Four more cards are dealt, giving every player eight cards.
-- A deal has eight tricks.
-- A player must follow the leading suit while holding a card of that suit.
-- Trump cards win against non-trump cards. The highest trump wins when trumps are used.
-- Otherwise, the highest card of the leading suit wins. Other suits cannot win.
-- The trick winner leads the next trick.
-- The trump selector rotates Player 1 to Player 4 and back.
-- Team 1 or Team 2 reaches 10 or more points to win the match.
-
-## Scoring
-
-- If the trump-selecting team wins a normal deal, it receives 1 point.
-- If it loses, the opposing team receives 2 points.
-- A 4-4 trick draw gives no points and activates special scoring.
-- During special scoring, the winner of a non-draw deal receives 2 points, regardless of which team selected trump.
-- Consecutive draws keep special scoring active until a team wins a deal.
-
-## Features
-
-- C11 modular source layout
-- Standard 32-card Fisher-Yates shuffle
-- Human and computer trump selection
-- Strict human card validation
-- Partner and opponent strategies
-- Mandatory partner card file interaction
-- Append-only match log
-- Main menu, rules view and previous-log view
-- Automated tests and focused documentation
-
-## System Requirements
-
-- GCC or Clang
-- A standard C11 terminal environment
-- Linux or macOS
-- `make`
-
-## Project Structure
-
-```text
-omi-game/
-  main.c
-  Makefile
-  include/
-  src/
-  tests/
-  docs/
-  partner_cards.txt
-  game_log.txt
-```
-
-## Compilation
-
-```bash
+```sh
 make
-```
-
-Run:
-
-```bash
 make run
-```
-
-Test:
-
-```bash
 make test
 ```
 
-Clean:
+Choose **Start New Game** from the menu or read **View Game Rules** first. Enter the number beside a card to play it. An asterisk marks each playable card. The menu can also display previous match logs.
 
-```bash
-make clean
-```
+## Rules and scoring
 
-Sanitizer example:
+Each deal uses a shuffled deck of 32 cards, from 7 through Ace in four suits. Everyone receives four cards before the selector chooses trump, then four more cards. The selector rotates from Player 1 to Player 4 and leads the first trick of their deal. The winner of each trick leads the next.
 
-```bash
-cc -std=c11 -Wall -Wextra -Wpedantic -fsanitize=address,undefined \
-  -Iinclude tests/test_game.c src/card.c src/player.c src/strategy.c \
-  src/file_handler.c src/game.c src/ui.c -o tests/test_game
-./tests/test_game
-```
+Players must follow the first card's suit when they can. A player without that suit may play any card. The highest trump wins if a trump was played. Otherwise, the highest card of the leading suit wins.
 
-## Computer Strategies
+| Deal result | Points |
+|---|---|
+| Normal deal won by the trump team | 1 to that team |
+| Normal deal won by the other team | 2 to the other team |
+| Four tricks each | 0. Special scoring stays active until the next decisive deal |
+| Decisive deal under special scoring | 2 to the winner, then return to normal scoring |
 
-Both computer types follow suit. They identify the player winning the public trick and try to use the lowest winning legal card when appropriate. The partner reduces wasting strong cards when its teammate is winning. Opponents do the same while protecting high cards against an already winning teammate. Leading tricks uses a simple deterministic choice.
+The match ends when a team reaches 10 points or more. The first-trick rule for later deals and the two-point rule after draws follow the supplied project interpretation.
 
-## Partner File Handling
+## Computer play and files
 
-`partner_cards.txt` is reset at each deal and initially contains Player 3's first four cards. It is rewritten after the remaining four cards are distributed. The partner reads this file before every move and the file is rewritten after that move. This keeps file and in-memory card state synchronized.
+The computer chooses trump by adding the rank values for each suit in its first four cards. When following, a computer player saves strong cards if its teammate is winning. Otherwise, it tries the lowest legal card that beats the current winner. If it cannot win, it plays the lowest legal card. When leading, the partner starts with the lowest card of the first suit in its file and an opponent leads with its highest card.
 
-## Assumptions
+The program writes Player 3's first four cards to `partner_cards.txt`, replaces them with the eight-card hand after trump is chosen, and reads the file for each partner decision. The selected card is removed from the file and the in-memory hand. A missing or invalid partner file during play stops the deal with a message. The file is empty after a completed deal.
 
-- Player 1 leads deal 1.
-- For later deals, the trump selector from that deal leads the first trick.
-- Suit names are entered by number in the command-line interface.
-- Random shuffling uses the C standard library `rand()`.
+`game_log.txt` records match start, deals, trump selections, every played card, trick winners, scoring and the match result or early exit. Both files are created in the working directory. Run each concurrent match from a separate directory so it has its own files. Tests use a temporary working directory. `make clean` removes build products and preserves play logs.
 
-## Example Terminal Output
-
-```text
---- Trick 1 of 8 ---
-Trump: Spades | Leader: Human Player
-Human Player plays Ace of Hearts.
-Computer Opponent 1 plays K of Clubs.
-Computer Partner plays 10 of Hearts.
-Computer Opponent 2 plays 7 of Spades.
-Trick winner: Computer Opponent 2 (Team 2)
-```
-
-## Submission Checklist
-
-- Core card and player structures: `include/card.h`, `include/player.h`
-- Trick and scoring logic: `include/game.h`, `src/game.c`
-- Computer decisions: `include/strategy.h`, `src/strategy.c`
-- Partner file and log handling: `include/file_handler.h`, `src/file_handler.c`
-- Terminal interface: `include/ui.h`, `src/ui.c`
-- Automated tests: `tests/test_game.c`
-- Test evidence: `tests/TEST_CASES.md`
-- Demonstration guide: `docs/DEMONSTRATION_GUIDE.md`
+The deck uses the [Fisher–Yates shuffle described by NIST](https://xlinux.nist.gov/dads/HTML/fisherYatesShuffle.html). See the [test cases](tests/TEST_CASES.md), [demonstration guide](docs/DEMONSTRATION_GUIDE.md), and [viva guide](docs/VIVA_GUIDE.md) for verification and walkthroughs.
