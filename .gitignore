@@ -7,3 +7,5 @@ game_log.txt
 .DS_Store
 .vscode/
 submission.zip
+partner_cards.txt.*
+*.dSYM/

@@ -1,7 +1,3 @@
-/*
- * Card deck implementation:
- * defines suit/rank names, deck initialization and Fisher-Yates shuffling.
- */
 #include "card.h"
 #include <stdlib.h>
 
@@ -40,7 +36,7 @@ void initialize_deck(Card deck[], int deck_size)
 
 void shuffle_deck(Card deck[], int deck_size)
 {
-    /* Fisher-Yates swaps each card with a random earlier or later position. */
+    /* Fisher–Yates picks a card from the part of the deck still being shuffled. */
     for (int i = deck_size - 1; i > 0; --i) {
         int j = rand() % (i + 1);
         Card temporary = deck[i];
@@ -54,17 +50,10 @@ int same_card(Card a, Card b)
     return a.suit == b.suit && a.rank == b.rank;
 }
 
-void sort_hand(Card hand[], int card_count)
+/* The current winner already follows the lead or is a trump. */
+int card_beats(Card candidate, Card winner, Suit trump)
 {
-    for (int i = 1; i < card_count; ++i) {
-        Card key = hand[i];
-        int j = i - 1;
-        while (j >= 0 &&
-               (hand[j].suit > key.suit ||
-                (hand[j].suit == key.suit && hand[j].rank > key.rank))) {
-            hand[j + 1] = hand[j];
-            --j;
-        }
-        hand[j + 1] = key;
-    }
+    if (candidate.suit == winner.suit)
+        return candidate.rank > winner.rank;
+    return candidate.suit == trump;
 }

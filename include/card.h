@@ -21,6 +21,8 @@ typedef enum {
     RANK_COUNT
 } Rank;
 
+#define DECK_SIZE (SUIT_COUNT * RANK_COUNT)
+
 typedef struct {
     Suit suit;
     Rank rank;
@@ -32,6 +34,6 @@ void card_init(Card *card, Suit suit, Rank rank);
 void initialize_deck(Card deck[], int deck_size);
 void shuffle_deck(Card deck[], int deck_size);
 int same_card(Card a, Card b);
-void sort_hand(Card hand[], int card_count);
+int card_beats(Card candidate, Card winner, Suit trump);
 
 #endif

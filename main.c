@@ -1,12 +1,8 @@
-/*
- * Program entry point and main menu for the Omi card game.
- */
 #include "ui.h"
 #include "game.h"
 #include "file_handler.h"
 #include <stdio.h>
 #include <time.h>
-#include <string.h>
 #include <stdlib.h>
 
 static void show_previous_log(void)
@@ -26,48 +22,48 @@ static void show_previous_log(void)
     print_separator();
 }
 
+static void get_timestamp(char timestamp[], size_t size)
+{
+    time_t now = time(NULL);
+    struct tm *local_time = localtime(&now);
+    if (local_time == NULL ||
+        strftime(timestamp, size, "%Y-%m-%d %H:%M:%S", local_time) == 0)
+        snprintf(timestamp, size, "Unknown time");
+}
+
 static void start_match(void)
 {
     clear_screen();
     printf("NEW MATCH\n");
     print_separator();
 
-    time_t now = time(NULL);
-    struct tm *time_info = localtime(&now);
     char timestamp[64];
-    if (time_info != NULL) {
-        strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S",
-                 time_info);
-    } else {
-        snprintf(timestamp, sizeof(timestamp), "Unknown time");
-    }
     char log[256];
-    snprintf(log, sizeof(log),
-             "===== MATCH START %s =====", timestamp);
+    get_timestamp(timestamp, sizeof(timestamp));
+    snprintf(log, sizeof(log), "===== MATCH START %s =====", timestamp);
     append_game_log(log);
-    print_timestamped_match_start();
+    printf("Match started: %s\n", timestamp);
 
     GameState game;
     init_game(&game);
-    while (check_match_winner(&game) == 0) {
-        int result = deal_manager(&game);
+    int result;
+    do {
+        result = deal_manager(&game);
         if (result < 0) {
-            printf("End of input received. Returning to main menu.\n");
+            const char *reason = result == DEAL_INPUT_ENDED ?
+                "Input ended" : "The deal could not continue. Check " PARTNER_FILE;
+            printf("%s. Returning to the main menu.\n", reason);
+            snprintf(log, sizeof(log), "MATCH ABORTED: %s", reason);
+            append_game_log(log);
             return;
         }
-    }
-    game.match_over = 1;
-    game.match_winner = check_match_winner(&game);
-    display_match_result(&game);
+    } while (result == 0);
+    display_match_result(&game, result);
 
-    now = time(NULL);
-    time_info = localtime(&now);
-    if (time_info != NULL)
-        strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S",
-                 time_info);
+    get_timestamp(timestamp, sizeof(timestamp));
     snprintf(log, sizeof(log),
              "MATCH WINNER: Team %d | Final scores: Team 1 %d - Team 2 %d | Completed %s",
-             game.match_winner, game.team_scores[0],
+             result, game.team_scores[0],
              game.team_scores[1], timestamp);
     append_game_log(log);
 
