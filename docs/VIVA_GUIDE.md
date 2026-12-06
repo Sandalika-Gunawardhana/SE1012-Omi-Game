@@ -37,6 +37,8 @@ Trace one deal from `start_match` in `main.c`. Follow the first four cards, the 
 - **How can you show the partner uses its file?** The tests change the order of valid file cards. This changes the suit the partner leads, proving the file influences the choice. A mismatched file is rejected before a card is played.
 - **When does the computer risk a good card?** It tries to beat an opponent with the lowest winning legal card. If a teammate is currently ahead, it spends the lowest legal card instead.
 - **Why can an Ace lose to a 7?** A trump 7 beats a non-trump Ace. If neither is trump, the leading suit determines which cards can win.
+- **Who opens later deals?** The specification names Player 1 for the first deal and does not name an opening leader for later deals. This program gives the first lead to the current trump selector. Within each deal, the previous trick winner leads next.
+- **What if the score goes from 9 to 11?** The award remains two points and the match ends because the score meets or exceeds the target.
 - **What if two deals in a row are drawn?** Neither awards points. Special scoring stays active until a team wins a deal. That team gets two points and the flag clears.
 - **How do you reproduce a bug?** Use a fixed arrangement or seed, add an assertion for the expected result, and run the same test before and after the fix. Use sanitizers to catch invalid memory access and undefined behaviour.
 - **What does Git track here?** Source, headers, the build file, tests and docs. The ignore file keeps executables and runtime outputs out of new commits. Use `git log --oneline` to explain how the project changed.

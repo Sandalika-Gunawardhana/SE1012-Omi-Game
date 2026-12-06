@@ -300,18 +300,30 @@ static void check_deal_log(int selector, const GameState *game)
     int trick = 0;
     int turn = 0;
     int totals[2] = {0};
-    int deals_logged = 0;
+    int deal_phase = 0;
     Card plays[HAND_SIZE][PLAYER_COUNT];
     int players[HAND_SIZE][PLAYER_COUNT];
     int seen[SUIT_COUNT][RANK_COUNT] = {{0}};
     while (fgets(line, sizeof(line), file) != NULL) {
         char rank_name[8], suit_name[16];
-        if (sscanf(line, "Trump selector: Player %d", &logged_selector) == 1) {
-            assert(logged_selector == selector + 1);
-            ++deals_logged;
+        if (strcmp(line, "Initial deal: 4 cards per player\n") == 0) {
+            assert(deal_phase == 0);
+            deal_phase = 1;
+        } else if (sscanf(line, "Trump selector: Player %d", &logged_selector) == 1) {
+            assert(deal_phase == 1 && logged_selector == selector + 1);
+            deal_phase = 2;
+        } else if (sscanf(line, "Trump: %15s selected by Player %d",
+                          suit_name, &logged_selector) == 2) {
+            assert(deal_phase == 2 && logged_selector == selector + 1);
+            assert(strcmp(suit_name, card_suit_name(game->trump_suit)) == 0);
+            deal_phase = 3;
+        } else if (strcmp(line, "Remaining deal: 8 cards per player\n") == 0) {
+            assert(deal_phase == 3);
+            deal_phase = 4;
         } else if (sscanf(line, "Trick %d leader: Player %d",
                           &trick_number, &player) == 2) {
-            assert(trick_number == trick + 1 && player == leader + 1);
+            assert(deal_phase == 4 && trick_number == trick + 1);
+            assert(player == leader + 1);
         } else if (sscanf(line, "Trick card: Player %d %7s of %15s",
                           &player, rank_name, suit_name) == 3) {
             assert(trick < HAND_SIZE && turn < PLAYER_COUNT);
@@ -346,7 +358,7 @@ static void check_deal_log(int selector, const GameState *game)
         }
     }
     fclose(file);
-    assert(deals_logged == 1 && trick == HAND_SIZE && turn == 0);
+    assert(deal_phase == 4 && trick == HAND_SIZE && turn == 0);
     assert(totals[0] == game->team_tricks[0] && totals[1] == game->team_tricks[1]);
     for (int i = 0; i < HAND_SIZE; ++i) {
         Suit lead = plays[i][0].suit;

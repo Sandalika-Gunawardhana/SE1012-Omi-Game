@@ -196,6 +196,7 @@ int deal_manager(GameState *game)
     distribute_initial_four(game);
     if (!update_partner_card_file(&game->players[PARTNER_INDEX]))
         return DEAL_ERROR;
+    append_game_log("Initial deal: 4 cards per player");
     printf("Initial cards have been distributed.\n");
 
     int selector = game->trump_selector;
@@ -224,6 +225,7 @@ int deal_manager(GameState *game)
     distribute_remaining_four(game);
     if (!update_partner_card_file(&game->players[PARTNER_INDEX]))
         return DEAL_ERROR;
+    append_game_log("Remaining deal: 8 cards per player");
     int leader = selector;
     printf("First trick leader: %s\n", game->players[leader].name);
 

@@ -27,7 +27,9 @@ Players must follow the first card's suit when they can. A player without that s
 | Four tricks each | 0. Special scoring stays active until the next decisive deal |
 | Decisive deal under special scoring | 2 to the winner, then return to normal scoring |
 
-The match ends when a team reaches 10 points or more. The first-trick rule for later deals and the two-point rule after draws follow the supplied project interpretation.
+The match ends when a team reaches 10 points or more.
+
+The official SE1012 specification fixes Player 1 as the first leader of the first deal and leaves later opening leaders unspecified. This implementation uses the current trump selector. The specification awards two points to the winner of the deal after a draw. When that deal also draws, special scoring carries over to the next deal with a winner. A jump from 9 to 11 points counts as reaching the 10-point target.
 
 ## Computer play and files
 
@@ -35,6 +37,6 @@ The computer chooses trump by adding the rank values for each suit in its first 
 
 The program writes Player 3's first four cards to `partner_cards.txt`, replaces them with the eight-card hand after trump is chosen, and reads the file for each partner decision. The selected card is removed from the file and the in-memory hand. A missing or invalid partner file during play stops the deal with a message. The file is empty after a completed deal.
 
-`game_log.txt` records match start, deals, trump selections, every played card, trick winners, scoring and the match result or early exit. Both files are created in the working directory. Run each concurrent match from a separate directory so it has its own files. Tests use a temporary working directory. `make clean` removes build products and preserves play logs.
+`game_log.txt` records match start, both dealing phases, trump selections, every played card, trick winners, scoring and the match result or early exit. Both files are created in the working directory. Run each concurrent match from a separate directory so it has its own files. Tests use a temporary working directory. `make clean` removes build products and preserves play logs.
 
 The deck uses the [Fisher–Yates shuffle described by NIST](https://xlinux.nist.gov/dads/HTML/fisherYatesShuffle.html). See the [test cases](tests/TEST_CASES.md), [demonstration guide](docs/DEMONSTRATION_GUIDE.md), and [viva guide](docs/VIVA_GUIDE.md) for verification and walkthroughs.
